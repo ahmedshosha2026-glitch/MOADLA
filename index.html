@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6366f1" />
+  <meta name="description" content="Word Challenge — Free Arabic & English vocabulary platform with PDF & image OCR, spaced repetition, and interactive games." />
+  <title>Word Challenge — منصة تعلم المفردات</title>
+
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/variables.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/games.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="file-protocol-warning" style="display:none;position:fixed;top:0;inset-inline:0;z-index:999;background:#dc2626;color:#fff;padding:12px 16px;text-align:center;font-weight:700;font-size:0.9rem;">
+    ⚠️ تم فتح الملف مباشرة من الجهاز (file://) — المتصفح يوقف تشغيل الكود ورفع PDF والصور بهذا الشكل. افتحه عبر GitHub Pages أو خادم محلي (python -m http.server 8080).
+  </div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('file-protocol-warning').style.display = 'block';
+    }
+  </script>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <img src="./assets/icon.svg" alt="Word Challenge logo" class="brand-logo" />
+        <div class="brand-text">
+          <strong>Word Challenge</strong>
+          <span data-i18n="appTagline">تعلّم بذكاء، العب وتفوّق</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>
+          <span data-i18n="navDashboard">الرئيسية</span>
+        </button>
+        <button class="nav-item" data-view="import">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3-3 3 3"/></svg>
+          <span data-i18n="navImport">استيراد PDF وصور</span>
+        </button>
+        <button class="nav-item" data-view="library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span data-i18n="navLibrary">مكتبة الكلمات</span>
+          <span class="nav-badge hidden" id="nav-incomplete-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="games">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>
+          <span data-i18n="navGames">الألعاب</span>
+        </button>
+        <button class="nav-item" data-view="review">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span data-i18n="navReview">المراجعة الذكية</span>
+          <span class="nav-badge hidden" id="nav-due-badge">0</span>
+        </button>
+        <button class="nav-item" data-view="stats">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
+          <span data-i18n="navStats">الإنجازات والإحصائيات</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span data-i18n="navSettings">الإعدادات والنسخ</span>
+        </button>
+        <button class="nav-item" data-view="admin" id="nav-admin-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span data-i18n="navAdmin">لوحة المعلم</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="level-mini">
+          <div class="level-mini-row">
+            <span id="sidebar-level-label">المستوى 1</span>
+            <span class="xp-val" id="sidebar-xp-label">0 XP</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="sidebar-xp-bar"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-start">
+          <img src="./assets/icon.svg" alt="Logo" class="topbar-logo-mobile" />
+          <h1 class="page-title" id="topbar-title" data-i18n="navDashboard">الرئيسية</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary btn-sm" id="btn-open-account" type="button">👤 <span id="topbar-user-name" data-i18n="loginBtn">تسجيل</span></button>
+          <div class="streak-chip" id="topbar-streak" title="Streak">
+            <span>🔥</span>
+            <span id="streak-count">0</span>
+          </div>
+          <button class="lang-btn" id="lang-toggle" type="button" title="Toggle Language">EN</button>
+          <button class="icon-btn" id="theme-toggle" type="button" title="Toggle Theme" aria-label="Toggle Theme">
+            <span id="theme-icon">☀️</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. DASHBOARD VIEW -->
+        <section class="view active" id="view-dashboard">
+          <div class="callout warning hidden" id="daily-reminder-banner" style="margin-bottom:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:1.3rem;">⏰</span>
+              <div>
+                <strong data-i18n="reminderBannerTitle">تذكير المراجعة اليومية</strong>
+                <div class="muted" style="font-size:0.84rem;" id="daily-reminder-text"></div>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-reminder-start" type="button" data-i18n="reminderBannerStart">ابدأ مراجعة الـ 30 كلمة</button>
+          </div>
+
+          <div class="hero-card">
+            <div class="hero-content">
+              <div class="hero-badge">⚡ <span id="hero-level-badge">المستوى 1 • 0 XP</span></div>
+              <h2 class="hero-title" data-i18n="heroTitle">حوّل مذكراتك وصورك إلى ألعاب ذكية!</h2>
+              <p class="hero-desc" data-i18n="heroDesc">ارفع ملف PDF أو صور الكلمات، راجعها واحفظها داخل جهازك، ثم اختبر نفسك بالمراجعة الذكية وخمس ألعاب تفاعلية.</p>
+              <div class="hero-actions">
+                <button class="btn btn-white" data-goto="import" type="button">📄 <span data-i18n="ctaImport">استيراد PDF / صور</span></button>
+                <button class="btn btn-glass" data-action="open-add-word" type="button">➕ <span data-i18n="ctaAddWord">إضافة كلمة</span></button>
+                <button class="btn btn-glass" data-goto="games" type="button">🎮 <span data-i18n="ctaPlay">ابدأ اللعب</span></button>
+              </div>
+            </div>
+            <div class="hero-progress-wrap">
+              <div class="progress-ring">
+                <svg viewBox="0 0 120 120">
+                  <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+                  <circle class="ring-fg" id="hero-ring-fg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+                </svg>
+                <div class="progress-ring-label">
+                  <span id="hero-progress-pct">0%</span>
+                  <small data-i18n="masteryLabel">الإتقان</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="card stat-card">
+              <div class="stat-icon primary">📚</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="statTotal">إجمالي الكلمات</div>
+                <div class="stat-value" id="stat-total">0</div>
+              </div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-icon success">✅</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="statMastered">أتقنتها</div>
+                <div class="stat-value" id="stat-mastered">0</div>
+              </div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-icon warning">🔁</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="statDue">تحتاج مراجعة</div>
+                <div class="stat-value" id="stat-due">0</div>
+              </div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-icon info">✨</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="statNew">كلمات جديدة</div>
+                <div class="stat-value" id="stat-new">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Daily Challenge -->
+            <div class="card challenge-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <h3 class="section-title" style="font-size:1.05rem;">🎯 <span data-i18n="dailyChallengeTitle">تحدي اليوم</span></h3>
+                <span class="badge learning" id="daily-progress-badge">0 / 30</span>
+              </div>
+              <p class="muted" id="daily-challenge-desc" data-i18n="dailyChallengeDesc">أجب على 30 كلمة يوميًا (أو هدفك المحدد) للحفاظ على سلسلتك وكسب نقاط إضافية.</p>
+              <div class="progress-bar">
+                <div class="progress-fill success" id="daily-progress-bar"></div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+                <button class="btn btn-primary btn-sm" id="btn-start-daily" type="button" data-i18n="startDailyBtn">ابدأ التحدي</button>
+                <button class="btn btn-secondary btn-sm hidden" id="btn-load-sample" type="button" data-i18n="loadSampleBtn">تجربة بـ 12 كلمة جاهزة</button>
+              </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card">
+              <h3 class="section-title" style="font-size:1.05rem;margin-bottom:12px;">⚡ <span data-i18n="quickActions">اختصارات سريعة</span></h3>
+              <div class="quick-actions">
+                <button class="quick-action-btn" data-goto="import" type="button">
+                  <span class="qa-ic">🖼️</span>
+                  <span data-i18n="qaImportImg">قراءة صورة بالكلمات</span>
+                </button>
+                <button class="quick-action-btn" data-goto="review" type="button">
+                  <span class="qa-ic">🧠</span>
+                  <span data-i18n="qaSmartReview">المراجعة الذكية</span>
+                </button>
+                <button class="quick-action-btn" data-quick-game="flash" type="button">
+                  <span class="qa-ic">🃏</span>
+                  <span data-i18n="gameFlashTitle">البطاقات Flashcards</span>
+                </button>
+                <button class="quick-action-btn" data-quick-game="speed" type="button">
+                  <span class="qa-ic">⏱️</span>
+                  <span data-i18n="gameSpeedTitle">تحدي الوقت</span>
+                </button>
+                <button class="quick-action-btn" data-quick-game="dictation" type="button" style="grid-column:1 / -1;">
+                  <span class="qa-ic">🎧</span>
+                  <span data-i18n="gameDictTitle">الإملاء (اكتب ما تسمعه)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;" id="dash-incomplete-banner">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h3 style="font-size:1rem;font-weight:800;">📝 <span data-i18n="incompleteBannerTitle">كلمات بدون ترجمة عربية</span></h3>
+                <p class="muted" style="font-size:0.86rem;" id="dash-incomplete-text"></p>
+              </div>
+              <button class="btn btn-warning btn-sm" id="btn-fix-incomplete" type="button" data-i18n="completeNowBtn">استكمال المعاني</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. IMPORT VIEW (PDF + IMAGES + OCR) -->
+        <section class="view" id="view-import">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" data-i18n="importTitle">استيراد الكلمات من PDF أو الصور</h2>
+              <p class="section-sub" data-i18n="importSub">يدعم ملفات PDF النصية والمصورة، والصور (JPG / PNG / WEBP)، وحتى لصق صورة مباشرة (Ctrl+V).</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btn-paste-image" type="button">📋 <span data-i18n="pasteImageBtn">لصق صورة</span></button>
+          </div>
+
+          <div class="dropzone" id="import-dropzone" role="button" tabindex="0">
+            <div class="dropzone-icon">📄🖼️</div>
+            <h3 data-i18n="dropTitle">اسحب وأفلت ملف PDF أو صور هنا</h3>
+            <p data-i18n="dropDesc">يمكنك اختيار عدة صور معًا من الهاتف أو الكمبيوتر أو تصوير صفحة المذكرة مباشرة.</p>
+            <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+              <button class="btn btn-primary" type="button" id="btn-choose-files">📂 <span data-i18n="chooseFilesBtn">اختر PDF أو صور</span></button>
+              <button class="btn btn-secondary" type="button" id="btn-choose-camera">📷 <span data-i18n="cameraBtn">تصوير بالكاميرا</span></button>
+            </div>
+            <div class="dropzone-hints">
+              <span class="badge group">PDF (نصي + مصور OCR)</span>
+              <span class="badge group">JPG / PNG / WEBP / BMP</span>
+              <span class="badge group">Ctrl+V</span>
+            </div>
+            <input type="file" id="import-file-input" accept=".pdf,image/*" multiple hidden />
+            <input type="file" id="import-camera-input" accept="image/*" capture="environment" hidden />
+          </div>
+
+          <div class="import-options">
+            <div class="form-group" style="min-width:190px;">
+              <label class="form-label" for="import-group-name" data-i18n="targetGroupLabel">المجموعة (Group)</label>
+              <input class="input" id="import-group-name" list="groups-datalist" data-i18n-placeholder="defaultGroupPlaceholder" placeholder="مثال: Unit 1" />
+            </div>
+            <label class="toggle-check">
+              <input type="checkbox" id="opt-force-ocr" />
+              <span data-i18n="optForceOcr">فرض OCR حتى لو PDF نصي</span>
+            </label>
+            <label class="toggle-check">
+              <input type="checkbox" id="opt-enhance-img" checked />
+              <span data-i18n="optEnhanceImg">تحسين وضوح الصور تلقائيًا قبل OCR</span>
+            </label>
+            <label class="toggle-check">
+              <input type="checkbox" id="opt-ocr-ara" checked />
+              <span data-i18n="optOcrAra">التعرف على العربية + الإنجليزية (ara+eng)</span>
+            </label>
+          </div>
+
+          <div class="callout" style="margin-top:12px;">
+            <span>ℹ️</span>
+            <span data-i18n="importRuleNote">مهم: إذا وجد الموقع كلمة إنجليزية بدون ترجمة عربية في الملف أو الصورة، فلن يخترع ترجمة — بل سيضعها في حالة «تحتاج استكمال» لتكملها بنفسك.</span>
+          </div>
+
+          <div class="image-preview-strip hidden" id="import-preview-strip"></div>
+
+          <div class="import-progress hidden" id="import-progress">
+            <div class="import-progress-head">
+              <span id="import-status-text">جاري المعالجة...</span>
+              <span id="import-percent-text">0%</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" id="import-progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Raw Text / Manual Paste Extractor -->
+          <details class="card" style="margin-top:16px;" id="raw-text-details">
+            <summary style="cursor:pointer;font-weight:800;font-size:0.95rem;" data-i18n="rawTextSummary">✏️ عرض أو لصق نص يدويًا لاستخراج الكلمات فورًا</summary>
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+              <textarea class="textarea" id="raw-text-input" placeholder="Improve - يُحسّن&#10;Increase = يزيد&#10;Environment : البيئة&#10;Sustainable"></textarea>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="btn-parse-raw" type="button" data-i18n="parseTextBtn">تحليل النص واستخراج الكلمات</button>
+                <button class="btn btn-secondary btn-sm" id="btn-clear-raw" type="button" data-i18n="clearBtn">مسح</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- Review Table -->
+          <div class="card hidden" style="margin-top:18px;" id="import-review-section">
+            <div class="section-header" style="margin-bottom:12px;">
+              <div>
+                <h3 class="section-title" style="font-size:1.1rem;" data-i18n="reviewTableTitle">شاشة مراجعة الكلمات المستخرجة</h3>
+                <p class="section-sub" id="review-summary-text"></p>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button class="btn btn-secondary btn-sm" id="btn-rev-select-all" type="button" data-i18n="selectAllBtn">تحديد الكل</button>
+                <button class="btn btn-secondary btn-sm" id="btn-rev-unselect-all" type="button" data-i18n="unselectAllBtn">إلغاء التحديد</button>
+                <button class="btn btn-secondary btn-sm" id="btn-rev-merge-dups" type="button" data-i18n="mergeDupsBtn">دمج المكرر</button>
+                <button class="btn btn-secondary btn-sm" id="btn-rev-toggle-incomplete" type="button" data-i18n="filterIncompleteBtn">عرض الناقصة فقط</button>
+                <button class="btn btn-primary btn-sm" id="btn-rev-save" type="button">💾 <span data-i18n="saveWordsBtn">حفظ الكلمات</span></button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:42px;">#</th>
+                    <th>English</th>
+                    <th data-i18n="colMeaning">المعنى</th>
+                    <th data-i18n="colStatus">الحالة</th>
+                    <th style="width:86px;" data-i18n="colActions">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="review-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. LIBRARY VIEW -->
+        <section class="view" id="view-library">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" data-i18n="libTitle">مكتبة الكلمات</h2>
+              <p class="section-sub" id="lib-count-sub">0 كلمة</p>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn btn-primary btn-sm" data-action="open-add-word" type="button">➕ <span data-i18n="ctaAddWord">إضافة كلمة</span></button>
+              <button class="btn btn-secondary btn-sm" id="btn-export-json" type="button">⬇️ JSON</button>
+              <button class="btn btn-secondary btn-sm" id="btn-export-csv" type="button">⬇️ CSV</button>
+              <button class="btn btn-secondary btn-sm" id="btn-import-backup" type="button">⬆️ <span data-i18n="restoreBtn">استعادة</span></button>
+              <input type="file" id="backup-file-input" accept=".json,.csv" hidden />
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="input" id="lib-search" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث بالكلمة أو معناها..." />
+            </div>
+            <select class="select" id="lib-group-filter" style="width:auto;min-width:160px;">
+              <option value="all" data-i18n="allGroups">كل المجموعات</option>
+            </select>
+          </div>
+
+          <div class="filter-pills" id="lib-status-filters">
+            <button class="pill-btn active" data-filter="all" data-i18n="filterAll">الكل</button>
+            <button class="pill-btn" data-filter="new" data-i18n="filterNew">جديدة</button>
+            <button class="pill-btn" data-filter="due" data-i18n="filterDue">تحتاج مراجعة</button>
+            <button class="pill-btn" data-filter="hard" data-i18n="filterHard">صعبة</button>
+            <button class="pill-btn" data-filter="mastered" data-i18n="filterMastered">متقنة</button>
+            <button class="pill-btn" data-filter="incomplete" data-i18n="filterIncomplete">تحتاج استكمال</button>
+          </div>
+
+          <div class="table-wrap" id="lib-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>English</th>
+                  <th data-i18n="colMeaning">المعنى</th>
+                  <th data-i18n="colGroup">المجموعة</th>
+                  <th data-i18n="colStatus">الحالة</th>
+                  <th data-i18n="colNextReview">المراجعة</th>
+                  <th style="width:105px;" data-i18n="colActions">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="lib-table-body"></tbody>
+            </table>
+          </div>
+
+          <div id="lib-load-more-wrap" class="hidden" style="text-align:center;margin-top:14px;">
+            <button class="btn btn-secondary btn-sm" id="btn-lib-load-more" type="button"></button>
+          </div>
+
+          <div class="empty-state hidden" id="lib-empty-state">
+            <div class="empty-icon">📭</div>
+            <h3 data-i18n="emptyLibTitle">لا توجد كلمات مطابقة</h3>
+            <p data-i18n="emptyLibDesc">أضف كلماتك يدويًا أو استورد مذكرة PDF أو صورة لتبدأ التعلم.</p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" data-goto="import" type="button" data-i18n="ctaImport">استيراد PDF / صور</button>
+              <button class="btn btn-secondary btn-sm" data-action="open-add-word" type="button" data-i18n="ctaAddWord">إضافة كلمة</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. GAMES VIEW -->
+        <section class="view" id="view-games">
+          <div id="games-hub">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" data-i18n="gamesTitle">أوضاع الألعاب</h2>
+                <p class="section-sub" data-i18n="gamesSub">اختر المجموعة واللعبة التي تناسبك. الأولوية للتعلم الصحيح وليس السرعة فقط!</p>
+              </div>
+            </div>
+
+            <div class="game-setup-bar">
+              <label class="form-label" for="game-group-select" data-i18n="colGroup">المجموعة</label>
+              <select class="select" id="game-group-select" style="width:auto;min-width:170px;">
+                <option value="all" data-i18n="allGroups">كل المجموعات</option>
+              </select>
+              <label class="form-label" for="game-mode-filter" data-i18n="wordSourceLabel">نطاق الكلمات</label>
+              <select class="select" id="game-mode-filter" style="width:auto;min-width:170px;">
+                <option value="all" data-i18n="sourceAll">جميع الكلمات المكتملة</option>
+                <option value="due" data-i18n="sourceDue">تحتاج مراجعة أولًا</option>
+                <option value="hard" data-i18n="sourceHard">الكلمات الصعبة فقط</option>
+                <option value="new" data-i18n="sourceNew">الكلمات الجديدة فقط</option>
+              </select>
+            </div>
+
+            <div class="games-grid">
+              <button class="game-card" data-start-game="mcq" type="button">
+                <div class="game-icon mcq">🎯</div>
+                <h3 data-i18n="gameMcqTitle">اختر الإجابة</h3>
+                <p data-i18n="gameMcqDesc">أربع اختيارات وإجابة واحدة صحيحة. اختبر معرفتك بسرعة وتركيز.</p>
+                <span class="game-xp">+10 XP</span>
+              </button>
+              <button class="game-card" data-start-game="match" type="button">
+                <div class="game-icon match">🔗</div>
+                <h3 data-i18n="gameMatchTitle">التوصيل</h3>
+                <p data-i18n="gameMatchDesc">وصّل كل كلمة إنجليزية بمعناها العربي الصحيح.</p>
+                <span class="game-xp">+12 XP</span>
+              </button>
+              <button class="game-card" data-start-game="type" type="button">
+                <div class="game-icon type">⌨️</div>
+                <h3 data-i18n="gameTypeTitle">اكتب المعنى</h3>
+                <p data-i18n="gameTypeDesc">اكتب الترجمة بنفسك لتثبيت الكلمة في الذاكرة طويلة المدى.</p>
+                <span class="game-xp">+15 XP</span>
+              </button>
+              <button class="game-card" data-start-game="flash" type="button">
+                <div class="game-icon flash">🃏</div>
+                <h3 data-i18n="gameFlashTitle">البطاقات Flashcards</h3>
+                <p data-i18n="gameFlashDesc">شاهد الكلمة، حاول تذكر معناها، اقلب البطاقة وقيّم سهولة تذكرك.</p>
+                <span class="game-xp">+8 XP</span>
+              </button>
+              <button class="game-card" data-start-game="speed" type="button">
+                <div class="game-icon speed">⏱️</div>
+                <h3 data-i18n="gameSpeedTitle">تحدي الوقت</h3>
+                <p data-i18n="gameSpeedDesc">أجب عن أكبر عدد من الكلمات خلال 60 ثانية مع الحفاظ على الدقة.</p>
+                <span class="game-xp">+10 XP + Bonus</span>
+              </button>
+              <button class="game-card" data-start-game="dictation" type="button">
+                <div class="game-icon dict">🎧</div>
+                <h3 data-i18n="gameDictTitle">الإملاء (اكتب ما تسمعه)</h3>
+                <p data-i18n="gameDictDesc">استمع إلى نطق الكلمة الإنجليزية واكتبها بإملاء صحيح مع إمكانية التلميح بالمعنى.</p>
+                <span class="game-xp">+18 XP</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="game-arena-root" class="hidden"></div>
+        </section>
+
+        <!-- 5. SMART REVIEW VIEW -->
+        <section class="view" id="view-review">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" data-i18n="reviewTitle">المراجعة الذكية (Spaced Repetition)</h2>
+              <p class="section-sub" data-i18n="reviewSub">يتابع النظام أداءك لكل كلمة بشكل مستقل حتى لا تضيع الكلمات القديمة وسط الجديدة.</p>
+            </div>
+          </div>
+
+          <div class="stats-grid" style="margin-top:0;">
+            <div class="card stat-card">
+              <div class="stat-icon warning">⏰</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="dueTodayLabel">مستحقة اليوم</div>
+                <div class="stat-value" id="rev-due-count">0</div>
+              </div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-icon danger">🔥</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="hardWordsLabel">الكلمات الصعبة</div>
+                <div class="stat-value" id="rev-hard-count">0</div>
+              </div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-icon success">🏆</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="statMastered">أتقنتها</div>
+                <div class="stat-value" id="rev-mastered-count">0</div>
+              </div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-icon info">📝</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="incompleteLabel">تحتاج استكمال</div>
+                <div class="stat-value" id="rev-incomplete-count">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:16px;">
+            <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 style="font-size:1.05rem;font-weight:800;">📅 <span data-i18n="dailyMixTitle">المراجعة اليومية</span></h3>
+              <p class="muted" style="font-size:0.85rem;flex:1;" data-i18n="dailyMixDesc">تجمع تلقائيًا بين الكلمات القديمة والجديدة بدون ما تختار النوع — عشان كل الكلمات تتراجع مع الوقت.</p>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label class="form-label" for="rev-daily-count" style="font-size:0.82rem;" data-i18n="dailyCountLabel">عدد اليوم:</label>
+                <input class="input" id="rev-daily-count" type="number" min="5" max="200" value="30" style="width:92px;padding:7px 10px;" />
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-review-daily" type="button">🃏 <span data-i18n="startDailyMixBtn">ابدأ مراجعة اليوم</span></button>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <h3 style="font-size:1.05rem;font-weight:800;">🗓️ <span data-i18n="weeklyReviewTitle">المراجعة الأسبوعية</span></h3>
+                <span class="badge learning" id="rev-weekly-count">0</span>
+              </div>
+              <p class="muted" style="font-size:0.85rem;flex:1;" data-i18n="weeklyReviewDesc">مراجعة مركّزة على كلمات آخر 7 أيام (الصعبة والأقل مراجعة أولًا).</p>
+              <button class="btn btn-secondary btn-sm" id="btn-review-weekly" type="button">🎯 <span data-i18n="startWeeklyBtn">ابدأ مراجعة الأسبوع</span></button>
+            </div>
+
+            <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <h3 style="font-size:1.05rem;font-weight:800;">📆 <span data-i18n="monthlyReviewTitle">المراجعة الشهرية</span></h3>
+                <span class="badge mastered" id="rev-monthly-count">0</span>
+              </div>
+              <p class="muted" style="font-size:0.85rem;flex:1;" data-i18n="monthlyReviewDesc">مراجعة شاملة لكلمات آخر 30 يومًا لضمان عدم نسيان أي كلمة مع كبر المكتبة.</p>
+              <button class="btn btn-secondary btn-sm" id="btn-review-monthly" type="button">📚 <span data-i18n="startMonthlyBtn">ابدأ مراجعة الشهر</span></button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <h3 style="font-size:1.05rem;font-weight:800;">⚠️ <span data-i18n="hardListTitle">قائمة الكلمات الصعبة والمستحقة</span></h3>
+              <button class="btn btn-ghost btn-sm" id="btn-review-mcq" type="button">🎯 <span data-i18n="reviewWithMcqBtn">اختبرني بها</span></button>
+            </div>
+            <div id="review-word-list"></div>
+          </div>
+        </section>
+
+        <!-- 6. STATS & ACHIEVEMENTS VIEW -->
+        <section class="view" id="view-stats">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" data-i18n="statsTitle">النقاط والإحصائيات والإنجازات</h2>
+              <p class="section-sub" data-i18n="statsSub">تابع تطور مستواك ودقتك اليومية وافتح الإنجازات.</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px;">
+              <div>
+                <div class="muted" style="font-size:0.82rem;font-weight:700;" data-i18n="currentLevelLabel">المستوى الحالي</div>
+                <div style="font-size:1.6rem;font-weight:800;" id="stats-level-title">المستوى 1</div>
+              </div>
+              <div style="text-align:end;">
+                <div style="font-size:1.3rem;font-weight:800;color:var(--primary);" id="stats-xp-total">0 XP</div>
+                <div class="muted" style="font-size:0.8rem;" id="stats-xp-next"></div>
+              </div>
+            </div>
+            <div class="progress-bar" style="height:12px;">
+              <div class="progress-fill" id="stats-level-bar"></div>
+            </div>
+          </div>
+
+          <div class="stats-grid" style="margin-top:0;">
+            <div class="card stat-card">
+              <div class="stat-icon success">✔️</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="correctAnswers">الإجابات الصحيحة</div>
+                <div class="stat-value" id="stats-correct">0</div>
+              </div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-icon danger">✖️</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="wrongAnswers">الإجابات الخاطئة</div>
+                <div class="stat-value" id="stats-wrong">0</div>
+              </div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-icon primary">🎯</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="accuracyLabel">نسبة الدقة</div>
+                <div class="stat-value" id="stats-accuracy">0%</div>
+              </div>
+            </div>
+            <div class="card stat-card">
+              <div class="stat-icon warning">🔥</div>
+              <div class="stat-info">
+                <div class="stat-label" data-i18n="streakLabel">سلسلة الأيام</div>
+                <div class="stat-value" id="stats-streak">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:6px;">📅 <span data-i18n="weeklyActivityTitle">نشاط آخر 7 أيام</span></h3>
+            <div class="bar-chart" id="weekly-chart"></div>
+          </div>
+
+          <div style="margin-top:18px;">
+            <h3 style="font-size:1.1rem;font-weight:800;margin-bottom:12px;">🏅 <span data-i18n="achievementsTitle">الإنجازات</span></h3>
+            <div class="achievement-grid" id="achievements-grid"></div>
+          </div>
+        </section>
+
+        <!-- 7. SETTINGS & BACKUP VIEW -->
+        <section class="view" id="view-settings">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" data-i18n="settingsTitle">الإعدادات والنسخ الاحتياطي</h2>
+              <p class="section-sub" data-i18n="settingsSub">بياناتك محفوظة محليًا داخل متصفحك عبر IndexedDB — لا حاجة لخادم أو اشتراك مدفوع.</p>
+            </div>
+          </div>
+
+          <div class="callout warning" style="margin-bottom:16px;">
+            <span>⚠️</span>
+            <span data-i18n="storageWarning">تنبيه مهم: مسح بيانات المتصفح أو تغيير الجهاز قد يؤدي لفقدان كلماتك. احرص على تنزيل نسخة احتياطية JSON بين الحين والآخر.</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:14px;">🎨 <span data-i18n="appearanceTitle">المظهر واللغة</span></h3>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label class="form-label" for="set-theme" data-i18n="themeLabel">الوضع</label>
+                <select class="select" id="set-theme">
+                  <option value="dark" data-i18n="themeDark">الوضع الليلي</option>
+                  <option value="light" data-i18n="themeLight">الوضع النهاري</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label class="form-label" for="set-lang" data-i18n="langLabel">لغة الواجهة</label>
+                <select class="select" id="set-lang">
+                  <option value="ar">العربية (RTL)</option>
+                  <option value="en">English (LTR)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label class="form-label" for="set-daily-goal" data-i18n="dailyGoalLabel">هدف التحدي اليومي (كلمة)</label>
+                <input class="input" id="set-daily-goal" type="number" min="5" max="100" value="30" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="set-tts-lang" data-i18n="ttsAccentLabel">لهجة النطق الصوتي</label>
+                <select class="select" id="set-tts-lang">
+                  <option value="en-US">American English (US)</option>
+                  <option value="en-GB">British English (UK)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:14px;">💾 <span data-i18n="backupTitle">النسخ الاحتياطي والاستعادة</span></h3>
+              <p class="muted" style="font-size:0.86rem;margin-bottom:14px;" data-i18n="backupDesc">صدّر مكتبتك بالكامل بصيغة JSON (كلمات + تقدم + إنجازات) أو بصيغة CSV متوافقة مع Excel.</p>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <button class="btn btn-primary" id="btn-set-export-json" type="button">⬇️ <span data-i18n="exportJsonBtn">تصدير نسخة احتياطية JSON</span></button>
+                <button class="btn btn-secondary" id="btn-set-export-csv" type="button">⬇️ <span data-i18n="exportCsvBtn">تصدير جدول الكلمات CSV</span></button>
+                <button class="btn btn-secondary" id="btn-set-import-backup" type="button">⬆️ <span data-i18n="restoreBackupBtn">استعادة نسخة (JSON / CSV)</span></button>
+                <hr style="border:0;border-top:1px solid var(--border);margin:6px 0;" />
+                <button class="btn btn-danger" id="btn-reset-all" type="button">🗑️ <span data-i18n="resetAllBtn">حذف جميع البيانات المحلية</span></button>
+              </div>
+            </div>
+          <div class="card" style="margin-top:16px;">
+            <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:10px;">🔔 <span data-i18n="reminderTitle">التذكير التلقائي اليومي (30 كلمة)</span></h3>
+            <p class="muted" style="font-size:0.86rem;margin-bottom:14px;" data-i18n="reminderNote">يعرض الموقع تنبيهًا تلقائيًا داخل الصفحة يوميًا حتى تكمل مراجعة الـ 30 كلمة، كما يرسل إشعارًا للمتصفح عند فتحه في الوقت المحدد.</p>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+              <label class="toggle-check">
+                <input type="checkbox" id="set-reminder-enabled" />
+                <span data-i18n="reminderEnableLabel">تفعيل تذكير المراجعة اليومي</span>
+              </label>
+              <div class="form-group" style="min-width:160px;">
+                <label class="form-label" for="set-reminder-time" data-i18n="reminderTimeLabel">وقت التذكير المفضل</label>
+                <input class="input" id="set-reminder-time" type="time" value="19:00" />
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-test-reminder" type="button" style="align-self:flex-end;">🔔 <span data-i18n="reminderTestBtn">إرسال إشعار تجريبي</span></button>
+            </div>
+          </div>
+        <!-- 8. ADMIN / TEACHER DASHBOARD VIEW -->
+        <section class="view" id="view-admin">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" data-i18n="adminTitle">لوحة المعلم والتحكم</h2>
+              <p class="section-sub" data-i18n="adminSub">تحكم في صلاحيات إضافة الكلمات، وتابع تقدم كل طالب شهريًا بالاسم ورقم الواتساب والبريد.</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btn-admin-export-csv" type="button">⬇️ <span data-i18n="exportStudentsBtn">تصدير الطلاب CSV</span></button>
+          </div>
+
+          <div id="admin-lock-card" class="card" style="max-width:440px;margin:20px auto;text-align:center;">
+            <div style="font-size:2.4rem;margin-bottom:8px;">🔐</div>
+            <h3 style="font-size:1.1rem;font-weight:800;margin-bottom:6px;" data-i18n="adminLockTitle">دخول المعلم / المسؤول</h3>
+            <p class="muted" style="font-size:0.86rem;margin-bottom:14px;" data-i18n="adminLockDesc">أدخل رمز الدخول (الافتراضي للتجربة: 1234)</p>
+            <form id="admin-pin-form" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <input class="input" id="admin-pin-input" type="password" inputmode="numeric" placeholder="PIN" style="width:140px;text-align:center;font-weight:800;letter-spacing:0.2em;" required />
+              <button class="btn btn-primary" type="submit" data-i18n="enterBtn">دخول</button>
+            </form>
+          </div>
+
+          <div id="admin-panel-content" class="hidden">
+            <div class="grid-2" style="margin-top:0;">
+              <div class="card">
+                <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:10px;">🛡️ <span data-i18n="permTitle">صلاحية إضافة الكلمات</span></h3>
+                <p class="muted" style="font-size:0.84rem;margin-bottom:12px;" data-i18n="permDesc">اختر هل تُضاف الكلمات من طرف واحد (المعلم فقط) أم من طرفين (المعلم والطالب معًا).</p>
+                <div class="form-group">
+                  <select class="select" id="admin-word-mode">
+                    <option value="both" data-i18n="modeBoth">من طرفين (المعلم والطالب معًا)</option>
+                    <option value="admin_only" data-i18n="modeAdminOnly">من طرف واحد (المعلم فقط)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-top:12px;">
+                  <label class="form-label" for="admin-new-pin" data-i18n="changePinLabel">رمز دخول المعلم (PIN)</label>
+                  <div style="display:flex;gap:8px;">
+                    <input class="input" id="admin-new-pin" type="password" placeholder="****" />
+                    <button class="btn btn-secondary btn-sm" id="btn-save-admin-pin" type="button" data-i18n="saveBtn">حفظ</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                  <h3 style="font-size:1.05rem;font-weight:800;">☁️ <span data-i18n="cloudTitle">ربط السحابة (لـ 1,000+ طالب)</span></h3>
+                  <span class="badge new" id="admin-cloud-status">محلي</span>
+                </div>
+                <p class="muted" style="font-size:0.82rem;margin-bottom:10px;" data-i18n="cloudDesc">لجمع تقدم 1,000 طالب في مكان واحد مجانًا، الصق بيانات مشروع Supabase المجاني.</p>
+                <div class="form-group" style="margin-bottom:8px;">
+                  <input class="input en-text" id="admin-sb-url" placeholder="https://XXXX.supabase.co" />
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                  <input class="input en-text" id="admin-sb-key" placeholder="Supabase Anon Public Key" />
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" id="btn-save-cloud" type="button" data-i18n="saveCloudBtn">حفظ والاتصال</button>
+                  <button class="btn btn-secondary btn-sm" id="btn-copy-sql" type="button">📋 <span data-i18n="copySqlBtn">نسخ كود SQL</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:16px;">
+              <div class="section-header" style="margin-bottom:12px;">
+                <div>
+                  <h3 style="font-size:1.05rem;font-weight:800;">👥 <span data-i18n="studentsProgressTitle">تقدم الطلاب هذا الشهر</span></h3>
+                  <p class="muted" style="font-size:0.84rem;" id="admin-students-summary"></p>
+                </div>
+                <div class="search-box" style="max-width:260px;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input class="input" id="admin-student-search" type="search" placeholder="ابحث بالاسم أو الرقم..." />
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="colStudentName">الاسم</th>
+                      <th data-i18n="colWhatsapp">واتساب</th>
+                      <th data-i18n="colEmail">البريد</th>
+                      <th data-i18n="colMonthWords">كلمات الشهر</th>
+                      <th data-i18n="accuracyLabel">نسبة الدقة</th>
+                      <th>XP</th>
+                      <th data-i18n="colLastActive">آخر نشاط</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-students-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" id="bottom-nav" aria-label="Mobile Navigation">
+      <button class="bottom-nav-btn active" data-view="dashboard" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>
+        <span data-i18n="mobHome">الرئيسية</span>
+      </button>
+      <button class="bottom-nav-btn" data-view="import" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M12 18v-6"/><path d="M9 15l3-3 3 3"/></svg>
+        <span data-i18n="mobImport">استيراد</span>
+      </button>
+      <button class="bottom-nav-btn" data-view="library" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span data-i18n="mobLibrary">المكتبة</span>
+      </button>
+      <button class="bottom-nav-btn" data-view="games" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>
+        <span data-i18n="mobGames">الألعاب</span>
+      </button>
+      <button class="bottom-nav-btn" data-view="stats" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
+        <span data-i18n="mobStats">تقدمي</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Student Registration / Account Modal -->
+  <div class="modal-backdrop hidden" id="auth-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 data-i18n="authModalTitle">تسجيل بيانات الطالب</h3>
+        <button class="icon-btn sm" id="auth-modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:14px;" data-i18n="authModalDesc">سجّل اسمك ورقم الواتساب وبريدك الإلكتروني لحفظ تقدمك الشهري ومراجعتك.</p>
+      <form id="auth-form">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="af-name" data-i18n="fieldStudentName">الاسم الكامل *</label>
+            <input class="input" id="af-name" required placeholder="مثال: أحمد محمد" autocomplete="name" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="af-whatsapp" data-i18n="fieldWhatsapp">رقم الواتساب *</label>
+            <input class="input en-text" id="af-whatsapp" type="tel" required placeholder="01012345678" autocomplete="tel" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="af-email" data-i18n="fieldEmail">البريد الإلكتروني</label>
+            <input class="input en-text" id="af-email" type="email" placeholder="student@email.com" autocomplete="email" />
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm" type="button" id="auth-logout-btn" data-i18n="logoutBtn">تسجيل خروج</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary" type="button" id="auth-cancel-btn" data-i18n="cancelBtn">إلغاء</button>
+            <button class="btn btn-primary" type="submit" data-i18n="saveStartBtn">حفظ والبدء</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Word Modal -->
+  <div class="modal-backdrop hidden" id="word-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="word-modal-title" data-i18n="addWordModalTitle">إضافة كلمة جديدة</h3>
+        <button class="icon-btn sm" id="word-modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="word-form">
+        <input type="hidden" id="wf-id" />
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="wf-en" data-i18n="fieldEn">الكلمة الإنجليزية *</label>
+            <input class="input en-text" id="wf-en" required placeholder="e.g. Environment" autocomplete="off" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="wf-ar" data-i18n="fieldAr">المعنى بالعربية</label>
+            <input class="input ar-text" id="wf-ar" placeholder="مثال: البيئة" autocomplete="off" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="wf-example" data-i18n="fieldExample">مثال باللغة الإنجليزية (اختياري)</label>
+            <input class="input en-text" id="wf-example" placeholder="We must protect our environment." autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="wf-group" data-i18n="colGroup">المجموعة</label>
+            <input class="input" id="wf-group" list="groups-datalist" placeholder="General" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="wf-note" data-i18n="fieldNote">ملاحظة (اختياري)</label>
+            <input class="input" id="wf-note" placeholder="..." autocomplete="off" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" type="button" id="word-modal-cancel" data-i18n="cancelBtn">إلغاء</button>
+          <button class="btn btn-primary" type="submit" data-i18n="saveBtn">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Generic Confirm Modal -->
+  <div class="modal-backdrop hidden" id="confirm-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title">تأكيد</h3>
+        <button class="icon-btn sm" id="confirm-modal-close" type="button">✕</button>
+      </div>
+      <p id="confirm-modal-message" class="secondary"></p>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" id="confirm-cancel-btn" data-i18n="cancelBtn">إلغاء</button>
+        <button class="btn btn-danger" type="button" id="confirm-ok-btn" data-i18n="confirmBtn">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="groups-datalist"></datalist>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
